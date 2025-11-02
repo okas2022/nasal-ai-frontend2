@@ -1,6 +1,6 @@
 {
-  "name": "nasal-ai-frontend-v2-full-github",
-  "version": "1.0.0",
+  "name": "nasal-ai-frontend",
+  "version": "2.0.0",
   "private": true,
   "dependencies": {
     "react": "^18.2.0",
@@ -10,6 +10,8 @@
   },
   "scripts": {
     "start": "react-scripts start",
-    "build": "react-scripts build"
+    "build": "react-scripts build",
+    "test": "react-scripts test",
+    "eject": "react-scripts eject"
   }
 }
