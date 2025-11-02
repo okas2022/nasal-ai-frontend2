@@ -1,71 +1,52 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>비강 AI 자동 스크리닝</title>
-  <style>
-    body { font-family:sans-serif; background:#f7f7f7; padding:40px; }
-    .container { max-width:900px; margin:auto; background:#fff; padding:30px; border-radius:12px; box-shadow:0 6px 16px rgba(0,0,0,0.1); }
-    canvas { border:1px solid #ccc; width:100%; max-width:700px; }
-    button { background:#007bff; color:#fff; border:none; padding:10px 16px; border-radius:6px; cursor:pointer; }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nasal AI Diagnostic</title>
+<style>
+  body { font-family: Arial; margin: 40px; background-color: #f5f7fa; }
+  .card { background: white; padding: 20px; border-radius: 12px; box-shadow: 0 3px 8px rgba(0,0,0,0.1); max-width: 600px; margin:auto; }
+  #result { margin-top: 20px; }
+  img { width:100%; border-radius:10px; }
+</style>
 </head>
 <body>
-  <div class="container">
-    <h1>👃 비강 AI 자동 스크리닝</h1>
-    <input id="apiUrl" type="text" value="https://okas2000-nasal-ai-backend.hf.space/api/predict" style="width:100%;margin-bottom:10px;" />
-    <input type="file" id="imageUpload" accept="image/*" />
-    <button onclick="analyzeImage()">AI 분석 시작</button>
-    <p id="status"></p>
-    <canvas id="canvas"></canvas>
-    <pre id="resultPanel"></pre>
-  </div>
+<div class="card">
+  <h2>👃 비강 질환 AI 판독</h2>
+  <input type="file" id="fileInput" accept="image/*"><br><br>
+  <button onclick="uploadImage()">AI 분석 시작</button>
+  <div id="result"></div>
+</div>
 
-  <script>
-    async function analyzeImage() {
-      const input = document.getElementById("imageUpload");
-      const API_URL = document.getElementById("apiUrl").value.trim();
-      if (!input.files[0]) { alert("이미지를 선택하세요."); return; }
-      const file = input.files[0];
-      const formData = new FormData();
-      formData.append("file", file);
-      document.getElementById("status").textContent = "분석 중...";
+<script>
+const API_URL = "https://okas2000-nasal-ai-backend.hf.space/api/predict";
 
-      try {
-        const res = await fetch(API_URL, { method: "POST", body: formData });
-        const data = await res.json();
-        document.getElementById("status").textContent = "완료";
-        drawImageAndBoxes(file, data);
-        document.getElementById("resultPanel").textContent = JSON.stringify(data, null, 2);
-      } catch (err) {
-        document.getElementById("status").textContent = "오류: " + err.message;
-      }
-    }
+async function uploadImage() {
+  const fileInput = document.getElementById('fileInput');
+  if (!fileInput.files.length) return alert("이미지를 선택하세요!");
+  const file = fileInput.files[0];
+  const formData = new FormData();
+  formData.append('file', file);
 
-    function drawImageAndBoxes(file, data) {
-      const canvas = document.getElementById("canvas");
-      const ctx = canvas.getContext("2d");
-      const img = new Image();
-      const reader = new FileReader();
-      reader.onload = e => {
-        img.onload = () => {
-          canvas.width = img.width;
-          canvas.height = img.height;
-          ctx.drawImage(img, 0, 0);
-          ctx.strokeStyle = "red";
-          ctx.lineWidth = 4;
-          for (const box of (data.bboxes || [])) {
-            ctx.strokeRect(box.x1, box.y1, box.x2 - box.x1, box.y2 - box.y1);
-            ctx.font = "18px sans-serif";
-            ctx.fillStyle = "yellow";
-            ctx.fillText(box.label, box.x1 + 5, box.y1 - 5);
-          }
-        };
-        img.src = e.target.result;
-      };
-      reader.readAsDataURL(file);
-    }
-  </script>
+  document.getElementById('result').innerHTML = "<p>분석 중...</p>";
+
+  try {
+    const res = await fetch(API_URL, { method: 'POST', body: formData });
+    const data = await res.json();
+    document.getElementById('result').innerHTML = `
+      <img src="${URL.createObjectURL(file)}"><br>
+      <h3>결과: ${data.lesion_type}</h3>
+      <p>비후 등급: ${data.hypertrophy_grade}</p>
+      <p>확신도: ${(data.confidence*100).toFixed(1)}%</p>
+      <p>밝기: ${data.mean_brightness.toFixed(3)}</p>
+      <p>녹색비율: ${data.green_ratio.toFixed(3)}</p>
+    `;
+  } catch (err) {
+    console.error(err);
+    document.getElementById('result').innerHTML = "<p style='color:red;'>오류가 발생했습니다.</p>";
+  }
+}
+</script>
 </body>
 </html>
